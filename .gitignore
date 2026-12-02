@@ -6,3 +6,4 @@ dist
 .env
 backups/
 __pycache__/
+docs/monetization-plan.md
