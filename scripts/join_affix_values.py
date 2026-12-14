@@ -12,6 +12,7 @@ Output: data/affixes/{magic,rare}.merged.json — each row gets `ename`, `src`
 """
 import json
 import re
+import sys
 
 D2DATA = 'data/d2data/'
 DIR = 'data/affixes/'
@@ -27,6 +28,19 @@ GID_TYPE = {
     'crossbows': 'xbow', 'purejavelins': 'jave', 'ama-javelins': 'ajav', 'throwing-axes': 'taxe',
     'throwing-knives': 'tkni', 'grand-charms': 'lcha', 'large-charms': 'mcha', 'small-charms': 'scha',
 }
+
+
+# mods whose displayed numbers are computed from the game values (charges, poison per frame,
+# repair 100/param, howl x0.75, per-level /8), so they can't be compared directly
+DERIVED = {'charged', 'dmg-pois', 'rep-dur', 'rep-quant', 'howl'}
+
+
+def numbers_match(r):
+    """Every number d2r.world shows must be one of the game's min/max/param: catches a stale font-map."""
+    if not r['mods'] or any(m['code'] in DERIVED or m['code'].endswith('/lvl') for m in r['mods']):
+        return True
+    nums = {int(n) for n in re.findall(r'\d+', ' '.join(r['stats']))}
+    return nums <= {abs(v) for m in r['mods'] for v in (m['min'], m['max'], m['param']) if isinstance(v, int)}
 
 
 def fetch(name):
@@ -88,6 +102,7 @@ def main():
         zh = json.load(open(f'{DIR}{kind}.json'))
         en = json.load(open(f'{DIR}{kind}.en-US.json'))
         miss = amb = total = 0
+        bad = []
         for page, epage in zip(zh, en):
             assert page['gid'] == epage['gid']
             for side in ('prefixes', 'suffixes'):
@@ -106,6 +121,11 @@ def main():
                             r['ambiguous'] = [h[1] for h in hits]
                             amb += 1
                         miss += not hits
+                        if not numbers_match(r):
+                            bad.append((page['gid'], r['name'], r['stats'], r['mods']))
+        if bad:
+            sys.exit(f'{kind}: {len(bad)} rows whose numbers are not in the game data '
+                     f'(font-map.json stale? re-run decode_d2rworld_font.py), e.g. {bad[:5]}')
         json.dump(zh, open(f'{DIR}{kind}.merged.json', 'w'), ensure_ascii=False, indent=2)
         print(f'{kind}: {total} rows, {miss} unmatched, {amb} ambiguous')
 

@@ -4,7 +4,7 @@ obfuscated font where each glyph draws a whole number out of digit outlines.
 This decodes the font into data/affixes/font-map.json: {"\\uf106": "5", ...}.
 
 Usage: pip install fonttools
-       curl -sO https://d2r.world/font/RobotoCD771579d53e26ece5454b585a7dfc1d.ttf
+       curl -sO https://d2r.world/font/RobotoCD8717fbd07286da9481da95042a5fa2.ttf
        python3 scripts/decode_d2rworld_font.py RobotoCD....ttf
 Re-run when the site's font URL changes; if it raises KeyError, the digit
 outlines changed and DIGITS needs relabelling.
