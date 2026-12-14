@@ -53,11 +53,6 @@ d2r-service/
 │   │   ├── ias.controller.ts
 │   │   ├── ias.service.ts           ← 含計算邏輯
 │   │   └── entities/ias-breakpoint.entity.ts
-│   ├── crafted/                     ← 手工藝品
-│   │   ├── crafted.module.ts
-│   │   ├── crafted.controller.ts
-│   │   ├── crafted.service.ts
-│   │   └── entities/crafted-item.entity.ts
 │   ├── announcements/               ← 公告欄
 │   │   ├── announcements.module.ts
 │   │   ├── announcements.controller.ts
@@ -69,7 +64,6 @@ d2r-service/
 │       ├── parseRunewords.ts
 │       ├── parseBuilds.ts
 │       ├── parseIAS.ts
-│       ├── parseCrafted.ts
 │       └── parseAnnouncements.ts
 ├── scripts/
 │   └── import.ts                    ← 批次執行所有解析器 → 寫入 SQLite
@@ -78,8 +72,7 @@ d2r-service/
 │   ├── sets.json
 │   ├── runewords.json
 │   ├── builds.json
-│   ├── ias.json
-│   └── crafted.json
+│   └── ias.json
 ├── d2r.sqlite                       ← SQLite 資料庫檔案（gitignore）
 └── package.json
 ```
@@ -164,18 +157,6 @@ class Item {
 }
 ```
 
-### CraftedItem（手工藝品）
-```typescript
-@Entity() class CraftedItem {
-  id
-  category: string     // hit | life | cast | defense
-  name_zh: string
-  base_type: string
-  ingredients: string  // JSON: [{ type, name }]
-  fixed_effects: string // JSON: string[]
-}
-```
-
 ### Announcement（公告欄）
 ```typescript
 @Entity() class Announcement {
@@ -203,7 +184,6 @@ class Item {
 | `parseRunewords.ts` | runewa–d, Trunewa–d, 1.11runew | ~10 檔 |
 | `parseBuilds.ts` | BAR1–12, AMA1–7, ASS1–7, DRU1–8, NEC1–9, PAL1–12, SOR1–14 | ~60 檔 |
 | `parseIAS.ts` | ACT1IAS, ACT2IAS, ACT5IAS | 3 檔 |
-| `parseCrafted.ts` | crafteditems.htm | 1 檔 |
 | `parseAnnouncements.ts` | right.htm, newright.htm | 2 檔 |
 
 ### 解析規則（各類型）
@@ -246,7 +226,6 @@ class Item {
 - [ ] 實作 `parseBuilds.ts`
 - [ ] 實作 `parseSets.ts`
 - [ ] 實作 `parseIAS.ts`
-- [ ] 實作 `parseCrafted.ts`
 - [ ] 實作 `parseAnnouncements.ts`
 - [ ] 實作 `scripts/import.ts`（批次執行，輸出 JSON + 寫入 SQLite）
 - [ ] 驗證：執行 import 後資料筆數正確
@@ -279,9 +258,6 @@ GET  /api/ias/table               ?merc=act2&weapon=spear
 GET  /api/ias/calculate           ?merc=act2&weapon=spear&ias=30
                                   → { frames, attacks_per_sec, next_breakpoint }
 
-# 手工藝品
-GET  /api/crafted                 ?category=hit
-
 # 公告欄
 GET  /api/announcements
 ```
@@ -296,7 +272,6 @@ GET  /api/announcements
 - [ ] 實作 `runewords` module
 - [ ] 實作 `builds` module
 - [ ] 實作 `ias` module（含計算邏輯）
-- [ ] 實作 `crafted` module
 - [ ] 實作 `announcements` module
 - [ ] 驗證：curl 各端點回傳正確資料
 

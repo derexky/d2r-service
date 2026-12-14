@@ -34,9 +34,6 @@ export class Item {
   @Column('text', { nullable: true })
   stats!: string;
 
-  @Column('text', { nullable: true })
-  stats_v2!: string;
-
   @Column({ nullable: true })
   class_restrict!: string;
 

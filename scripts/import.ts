@@ -252,7 +252,7 @@ async function main() {
   }
   // if (allStatRows.length > 0) await ds.getRepository(ItemStat).save(allStatRows);
 
-  // ─── 生成 stats_v2 並比對 ───
+  // ─── 由 item_stats 重組 label，比對與 stats 的行數 ───
   // 載入 item relation 取 item.id；stat_def 因 eager:true 自動載入
   const allItemStats = await ds.getRepository(ItemStat).find({
     relations: { item: true },
@@ -271,16 +271,14 @@ async function main() {
     if (!item.id || !item.stat_entries) continue; // 跳過 patch items（無 stat_entries）
     const statsRows = statsByItemId.get(item.id) ?? [];
 
-    // 組 stats_v2：stat_def 經 eager 已 load；排除空 label（純紅色行）
+    // 重組 label：stat_def 經 eager 已 load；排除空 label（純紅色行）
     const v2 = statsRows
       .map((s) => ({
         label: buildStatLabel(s.value_min, s.value_max, s.stat_def?.label_zh ?? '', s.stat_def?.value_type ?? ''),
         color: s.color,
       }))
       .filter((s) => s.label !== '');
-    await ds.getRepository(Item).update(item.id, { stats_v2: JSON.stringify(v2) });
-
-    // 比對：舊 stats（排除紅色純平均傷害行）vs 新 stats_v2
+    // 比對：stats（排除紅色純平均傷害行）vs 重組結果
     const oldStats: { label: string; color: string }[] = JSON.parse(item.stats || '[]');
     const oldMeaningful = oldStats.filter((s) => s.color !== '#FF0000');
     if (oldMeaningful.length !== v2.length) {
@@ -373,7 +371,7 @@ async function main() {
   }
   // if (allRwStatRows.length > 0) await ds.getRepository(RunewordStat).save(allRwStatRows);
 
-  // ─── 生成 stat_labels 並比對 effects ───
+  // ─── 比對 runeword_stats 與 effects 數量 ───
   const allRwStats = await ds.getRepository(RunewordStat).find({
     relations: { runeword: true },
     order: { sort_order: 'ASC' },
@@ -393,12 +391,10 @@ async function main() {
     const labels = rows.map((s) =>
       buildStatLabel(s.value_min, s.value_max, s.stat_def?.label_zh ?? '', s.stat_def?.value_type ?? ''),
     );
-    await ds.getRepository(Runeword).update(rw.id, { stat_labels: JSON.stringify(labels) });
-
     const effects: string[] = JSON.parse(rw.effects ?? '[]');
     if (effects.length !== labels.length) {
-      if (rwMismatches === 0) console.log('  ⚠️  Runeword stat 數量不符（effects→stat_labels）:');
-      console.log(`     [${rw.name_zh}] effects=${effects.length} stat_labels=${labels.length}`);
+      if (rwMismatches === 0) console.log('  ⚠️  Runeword stat 數量不符（effects→runeword_stats）:');
+      console.log(`     [${rw.name_zh}] effects=${effects.length} runeword_stats=${labels.length}`);
       rwMismatches++;
     }
   }
@@ -738,41 +734,6 @@ await ds.getRepository(Build).save(allBuilds);
     }
     console.log(`   → ${deleted} 個舊 stat_def 刪除\n`);
   } */
-
-  // ─── 13. 重新生成 stats_v2（canonical stat_def 用 skill.name_zh 作為顯示名稱）───
-  console.log('🔄 重新生成 stats_v2...');
-  {
-    // canonical label_zh 集合：遇到這些 stat_def 時改用 skill.name_zh
-    const CANONICAL_LABELS = new Set(['個人技能等級', '技能充能', '技能賦予']);
-
-    const allItemStatsForV2 = await ds.getRepository(ItemStat).find({
-      relations: { item: true, stat_def: true, skill: true },
-      order: { sort_order: 'ASC' },
-    });
-    const statsByItemId2 = new Map<number, typeof allItemStatsForV2>();
-    for (const s of allItemStatsForV2) {
-      const itemId = s.item?.id;
-      if (!itemId) continue;
-      if (!statsByItemId2.has(itemId)) statsByItemId2.set(itemId, []);
-      statsByItemId2.get(itemId)!.push(s);
-    }
-    for (const [itemId, rows] of statsByItemId2) {
-      const v2 = rows
-        .map((s) => {
-          const defLabel = s.stat_def?.label_zh ?? '';
-          const labelZh = (s.skill?.name_zh && CANONICAL_LABELS.has(defLabel))
-            ? s.skill.name_zh
-            : defLabel;
-          return {
-            label: buildStatLabel(s.value_min, s.value_max, labelZh, s.stat_def?.value_type ?? ''),
-            color: s.color,
-          };
-        })
-        .filter((s) => s.label !== '');
-      await ds.getRepository(Item).update(itemId, { stats_v2: JSON.stringify(v2) });
-    }
-    console.log(`   → ${statsByItemId2.size} 筆物品 stats_v2 重新生成\n`);
-  }
 
   await ds.destroy();
   console.log('✅ 全部匯入完成！');

@@ -405,7 +405,7 @@ function normalizeImagePath(src: string): string | null {
 export { parseStatLines, lineToEntry };
 export type { RawLine };
 
-// ─── 重建 label 字串（供 stats_v2 使用）────────────────────────────────────────
+// ─── 重建 label 字串（供 import 比對 item_stats 用）────────────────────────────────────────
 export function buildStatLabel(
   valueMin: number | null | undefined,
   valueMax: number | null | undefined,

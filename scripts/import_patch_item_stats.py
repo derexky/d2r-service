@@ -153,8 +153,6 @@ def main():
         cols = list(rows[0])
         db.executemany(f'INSERT INTO item_stats ({", ".join(cols)}) VALUES ({", ".join("?" * len(cols))})',
                        [tuple(r[c] for c in cols) for r in rows])
-        # the patch text is already display-ready
-        db.execute('UPDATE items SET stats_v2 = stats WHERE id IN (%s)' % ','.join(str(i) for i, _, _ in items))
 
 
 if __name__ == '__main__':

@@ -36,9 +36,6 @@ export class ItemStat {
   skill!: Skill | null;
 
   @Column({ type: 'varchar', nullable: true })
-  class_restriction!: string | null;
-
-  @Column({ type: 'varchar', nullable: true })
   proc_trigger!: string | null;
 
   @Column({ type: 'int', nullable: true })
